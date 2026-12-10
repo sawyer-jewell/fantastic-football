@@ -142,6 +142,10 @@
         #p2-hint { position: fixed; left: 16px; bottom: 16px; z-index: 60; background: rgba(122, 28, 42, 0.9); border: 2px solid #ff3344; color: #fff; padding: 8px 10px; font-size: 0.5rem; pointer-events: none; }
         #chat-bubble { position: fixed; top: 150px; left: 16px; z-index: 300; background: #fff; color: #002244; border: 3px solid #002244; padding: 10px 14px; font-size: 0.75rem; box-shadow: 4px 4px 0 #000; pointer-events: none; }
         #achv-toast { position: fixed; top: 20px; right: 20px; z-index: 300; background: #002244; border: 3px solid #ffcc00; color: #fff; padding: 12px 16px; font-size: 0.7rem; box-shadow: 4px 4px 0 #000; pointer-events: none; }
+        #tip-card { position: fixed; left: 16px; bottom: 16px; z-index: 290; max-width: min(380px, 80vw); background: rgba(0, 34, 68, 0.95); border: 3px solid #ffcc00; color: #fff; padding: 12px 14px; font-size: 0.6rem; line-height: 1.8; box-shadow: 4px 4px 0 #000; }
+        #tip-card b { color: #ffcc00; font-weight: normal; }
+        #tip-card button { margin-top: 8px; font-family: "Press Start 2P", monospace; font-size: 0.55rem; padding: 6px 10px; background: #ffcc00; color: #002244; border: none; cursor: pointer; }
+        #help-tabs .menu-tab { flex: 1 1 auto; }
         #egg-fade { position: fixed; inset: 0; background: #000; opacity: 0; pointer-events: none; z-index: 400; }
         body.egg-on #scoreboard, body.egg-on #hud, body.egg-on #right-hud, body.egg-on #instructions, body.egg-on #quarter-break { visibility: hidden; }
         .coin { width: 120px; height: 120px; position: relative; transform-style: preserve-3d; perspective: 600px; }
@@ -428,9 +432,6 @@
             integrity="sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu"
             crossorigin="anonymous"
             referrerpolicy="no-referrer"></script>
-    <!-- Google Drive API – loaded async; callbacks fire gapiLoaded() / gisLoaded() -->
-    <script src="https://apis.google.com/js/api.js" onload="gapiLoaded()" async defer></script>
-    <script src="https://accounts.google.com/gsi/client" onload="gisLoaded()" async defer></script>
 </head>
 <body>
     <div id="hang-time-ui" class="hidden">Time: 0.00s</div>
@@ -491,7 +492,8 @@
                     </div>
                 </div>
                 <div class="tab-pane" data-pane="more">
-                    <div class="tile-grid two">
+                    <div class="tile-grid three">
+                        <button class="tile" onclick="openHelp()"><span class="ti">❓</span>HOW TO PLAY</button>
                         <button class="tile" onclick="openAchievements()"><span class="ti">🎖️</span>ACHIEVEMENTS</button>
                         <button class="tile" onclick="openSettings()"><span class="ti">⚙️</span>SETTINGS</button>
                     </div>
@@ -599,7 +601,7 @@
             <button class="btn-retro" style="background:#444; margin-top:12px;" onclick="openSaveSelect()">BACK</button>
         </div>
 
-        <!-- Settings: difficulty, opponent drives, graphics, audio, Drive saves and the controls -->
+        <!-- Settings: difficulty, opponent drives, graphics, audio, save backup and the controls -->
         <div id="settings-screen" class="menu hidden">
             <h1 style="font-size:2rem;">SETTINGS</h1>
             <div class="panel"><div class="panel-title">GAMEPLAY</div>
@@ -659,8 +661,10 @@
             </div>
             <div class="panel"><div class="panel-title">SAVES</div>
             <div style="display:flex; gap:15px; flex-wrap:wrap; justify-content:center; margin-top:12px;">
-                <button class="btn-retro" style="background:#34a853; font-size:0.7rem; padding:10px 20px;" onclick="saveToDrive()">SAVE TO DRIVE</button>
-                <button class="btn-retro" style="background:#4285f4; font-size:0.7rem; padding:10px 20px;" onclick="loadFromDrive()">LOAD FROM DRIVE</button>
+                <button class="btn-retro" style="background:#34a853; font-size:0.7rem; padding:10px 20px;" onclick="downloadBackup()">BACKUP SAVE</button>
+                <button class="btn-retro" style="background:#4285f4; font-size:0.7rem; padding:10px 20px;" onclick="loadBackup()">LOAD BACKUP</button>
+            </div>
+            <div style="font-size:0.5rem; color:#aaa; margin-top:8px; line-height:1.6;">ONE FILE WITH ALL 3 SAVES, BE A PRO, ACHIEVEMENTS AND SETTINGS
             </div>
             <div id="drive-status" class="hidden" style="font-size:0.65rem; margin-top:10px; letter-spacing:2px;"></div>
             </div>
@@ -685,6 +689,20 @@
             </div>
             </div>
             <button class="btn-retro" onclick="closeInfoScreen('settings-screen')">BACK TO MENU</button>
+        </div>
+
+        <!-- How to Play: every control, by situation (see HELP_PAGES) -->
+        <div id="help-screen" class="menu hidden">
+            <h1 style="font-size:2rem;">HOW TO PLAY</h1>
+            <div class="menu-tabs" id="help-tabs" style="width:min(720px,94vw); flex-wrap:wrap;"></div>
+            <div class="panel" style="width:min(720px,94vw);">
+                <div id="help-intro" style="font-size:0.6rem; line-height:1.8; color:#ddd; text-align:left;"></div>
+                <div id="help-list" class="controls-list"></div>
+            </div>
+            <div style="display:flex; gap:12px; flex-wrap:wrap; justify-content:center;">
+                <button class="btn-retro" style="background:#555; font-size:0.65rem;" onclick="resetTips()">SHOW BEGINNER TIPS AGAIN</button>
+                <button class="btn-retro" onclick="closeInfoScreen('help-screen')">BACK TO MENU</button>
+            </div>
         </div>
 
         <div id="standings-screen" class="menu hidden">
@@ -897,6 +915,7 @@
 
     <div id="egg-fade"></div>
     <div id="achv-toast" class="hidden"></div>
+    <div id="tip-card" class="hidden"><div id="tip-text"></div><button onclick="hideTip()">GOT IT</button></div>
     <div id="chat-bubble" class="hidden"></div>
     <div id="online-wait" class="hidden">CONNECTED! YOU'RE PLAYER 2<br><br><span style="font-size:0.55rem; color:#cde;">WAITING FOR THE HOST TO START A GAME...<br><br>SAME CONTROLS AS A NORMAL GAME · U / I / O / P QUICK CHAT · ESC LEAVE</span></div>
     <div id="p2-hint" class="hidden">PLAYER 2 (RED RING): ARROWS MOVE · RIGHT SHIFT SPRINT · / SWITCH · . HIT STICK · ; JUMP</div>
@@ -1639,7 +1658,7 @@ function ensureFranchise() {
 
 // Swap a starter and his backup (also the ROSTER screen's SWAP button)
 function swapStarter(slot, quiet) {
-    const a = roster[slot], b = bench[slot];
+    const a = roster[slot], b = bench && bench[slot];   // (no backups yet: nobody to swap in)
     if (!b || b.injury > 0) { if (!quiet) flashBanner(`${b ? b.name : 'NOBODY'} IS HURT`, 900); return false; }
     roster[slot] = b; bench[slot] = a;
     if (!quiet) { saveSeason(); renderRoster(); }
@@ -1660,7 +1679,7 @@ function maybeInjure(slot, chance) {
     gameInjuries.push(`${p.name} (${SLOT_LABEL[slot]}) ${weeks} WK`);
     flashBanner(`INJURY: ${p.name} OUT ${weeks} ${weeks === 1 ? 'WEEK' : 'WEEKS'}`, 2200);
     swapStarter(slot, true);   // his backup's in
-    bench[slot].wasStarter = true;   // he gets the job back when he's healthy (if he's still the better man)
+    if (bench && bench[slot]) bench[slot].wasStarter = true;   // he gets the job back when he's healthy (if he's still the better man)
 }
 let gameInjuries = [];   // who got hurt in the game being played (for the box score)
 
@@ -3650,7 +3669,7 @@ function startNewSeason() {
     saveSeason();
 }
 
-// Whole franchise state, so a season survives closing the page (and for the Drive save)
+// Whole franchise state, so a season survives closing the page (and for the save backup)
 function getSaveData() {
     return { v: 2, team: MY_TEAM.id, teamLook, leagueNews, credits, bench, hallOfFame, awardHistory, rivals, seasonGoals, rivalWins, customPlays, myRecord, currentWeek, league, seasonPhase, playoffs, seasonStats, careerStats, records, career, roster,
              seasonSchedule: seasonSchedule.map(g => ({ week: g.week, isBye: g.isBye, result: g.result, opp: g.opp ? g.opp.id : null })) };
@@ -3882,6 +3901,68 @@ function finishChallenge() {
 }
 
 function closeInfoScreen(id) { document.getElementById(id).classList.add('hidden'); document.getElementById('main-menu').classList.remove('hidden'); }
+
+// ─── HOW TO PLAY ─────────────────────────────────────────────────────────────
+// The guide (MORE → HOW TO PLAY): every control, one page per situation. And the beginner tips: the
+// first time you reach each situation in a game a card in the corner says what to press (tipFor,
+// from animate); each shows once, saved in 'ff-tips' ("SHOW BEGINNER TIPS AGAIN" brings them back).
+const HELP_PAGES = {
+    basics: { name: 'BASICS', intro: 'Each week you play one game, or SIM it to skip ahead. You call the plays and control one player at a time: the QB, then whoever has the ball. Win games to earn coaching credits and make your players better (TEAM → ROSTER).',
+        keys: [['WASD', 'Move'], ['SHIFT', 'Sprint (watch your stamina bar)'], ['ESC', 'Pause'], ['T', 'Timeout'], ['B', 'Change the camera'], ['C', 'Challenge the last play (red flag)'], ['SIM', 'Skip the rest of the game (button on the right)'], ['SETTINGS', 'Difficulty, graphics, sound and voices']] },
+    passing: { name: 'PASSING', intro: 'Pick a pass play, aim with the mouse and press SPACE to snap. The dotted arc shows where the ball will go. Click to throw — lead your receiver, aim where he is going, not where he is.',
+        keys: [['SPACE', 'Snap the ball'], ['MOUSE', 'Aim the pass'], ['CLICK', 'Throw'], ['Q / E', 'Less / more throw power (before or after the snap)'], ['WASD', 'Scramble away from the rush'], ['R', 'Pitch it on Hook & Ladder']] },
+    running: { name: 'RUNNING', intro: 'On a run play the back gets the ball when you snap it. After a catch you control the receiver. Make the first man miss, then sprint.',
+        keys: [['WASD + SHIFT', 'Run and sprint'], ['Q', 'Juke'], ['F', 'Spin'], ['X', 'Stiff-arm'], ['SPACE', 'Hurdle'], ['E', 'Dive forward for extra yards'], ['G', 'Celebrate on the way in (inside the 20)']] },
+    line: { name: 'AT THE LINE', intro: 'Before the snap you can change the play. The defense learns what you call a lot, so mix it up.',
+        keys: [['H', 'No-huddle (go fast, the defense can\'t sub)'], ['M', 'Send the slot receiver in motion'], ['1 - 4', 'Hot route: WR1 / WR2 / SLOT / TE'], ['V', 'Audible to another play'], ['T', 'Timeout before the play clock runs out']] },
+    defense: { name: 'DEFENSE', intro: 'In Settings, set OPPONENT DRIVES to PLAY DEFENSE to play the other team\'s drives yourself (WATCH shows them on the drone cam). Pick a call, then chase the ball.',
+        keys: [['1 - 5', 'Defensive call (before the snap)'], ['WASD + SHIFT', 'Move and sprint'], ['Q', 'Switch to another player'], ['E', 'Dive at the ball carrier'], ['SPACE', 'Jump (swat or pick the pass)'], ['F', 'Hit stick — or intercept when the rings meet']] },
+    kicking: { name: 'KICKING', intro: 'Kicks use a meter: a marker slides back and forth, press SPACE when it is in the green. After you score you pick a deep kick or an onside try.',
+        keys: [['SPACE', 'Kick (field goals, extra points, punts, kickoffs)'], ['K / O', 'Deep kick / onside kick (or click the buttons)'], ['WASD + SHIFT', 'Return a kick'], ['Q / E', 'Covering a kick: switch player / dive']] },
+    modes: { name: 'MODES', intro: 'Besides your season (SEASON tab), the MODES tab has:',
+        keys: [['BE A PRO', 'Play one player\'s career. As a WR or RB, SPACE calls for the ball'], ['PRACTICE', 'QB accuracy, field goal ladder and a running gauntlet'], ['ONLINE', 'Play a friend with a join code: one hosts, one joins'], ['2 PLAYERS', 'Same keyboard: press PLAYERS: 2 on the game-day screen. P2 uses the ARROWS, / switch, . hit stick, ; jump'], ['CHALLENGES', 'Goals to beat for bonus credits'], ['BACKUP', 'Settings → BACKUP SAVE keeps everything in one file']] },
+};
+function openHelp(page) {
+    document.getElementById('main-menu').classList.add('hidden');
+    document.getElementById('help-screen').classList.remove('hidden');
+    document.getElementById('help-tabs').innerHTML = Object.entries(HELP_PAGES).map(([k, p]) =>
+        `<button class="menu-tab" data-help="${k}" onclick="showHelpPage('${k}')">${p.name}</button>`).join('');
+    showHelpPage(page || 'basics');
+}
+function showHelpPage(k) {
+    const p = HELP_PAGES[k];
+    document.querySelectorAll('#help-tabs .menu-tab').forEach(b => b.classList.toggle('on', b.dataset.help === k));
+    document.getElementById('help-intro').textContent = p.intro;
+    document.getElementById('help-list').innerHTML = p.keys.map(([key, what]) => `<div><span>${key}</span> ${what}</div>`).join('');
+}
+
+// Beginner tips: [id, text] for the situation the game just reached (null: none)
+function tipFor(state) {
+    if (practice || (net && net.role === 'guest')) return null;
+    if (state === 'PLAYBOOK') return ['playbook', '<b>PICK A PLAY.</b> Click a card. Runs hand it to your back, passes let you throw. MORE → HOW TO PLAY has every control.'];
+    if (state === 'PRE_SNAP') return proSkill() ? ['pro', '<b>BE A PRO:</b> you only control your player. Run your route with WASD and press <b>SPACE</b> to call for the ball.']
+        : ['presnap', '<b>SPACE</b> snaps it. Aim with the <b>MOUSE</b> and set the throw power with <b>Q / E</b>. Before the snap: M motion, 1-4 hot routes, V audible.'];
+    if (state === 'PLAY' && !isRunPlay && !proSkill()) return ['throw', '<b>CLICK</b> where the ball should land. Lead your receiver! <b>WASD</b> scrambles if the rush gets close.'];
+    if (state === 'POST_CATCH') return ['carry', 'You have the ball! <b>WASD</b> run, <b>SHIFT</b> sprint, <b>Q</b> juke, <b>F</b> spin, <b>X</b> stiff-arm, <b>SPACE</b> hurdle, <b>E</b> dive.'];
+    if (state === 'DEFENSE') return ['defense', '<b>DEFENSE:</b> 1-5 picks a call before the snap. <b>Q</b> switch player, <b>E</b> dive, <b>SPACE</b> jump, <b>F</b> hit stick.'];
+    if (['EXTRA_POINT', 'FIELD_GOAL', 'KICKOFF', 'PUNT'].includes(state)) return ['kick', 'Press <b>SPACE</b> when the marker is in the <b>GREEN</b> zone.'];
+    if (state === 'KICKOFF_RETURN') return ['return', 'Returning a kick: <b>WASD</b> + <b>SHIFT</b>. Covering one: <b>Q</b> switch player, <b>E</b> dive.'];
+    return null;
+}
+function tipsSeen() { try { return JSON.parse(localStorage.getItem('ff-tips') || '[]'); } catch (e) { return []; } }
+// Called by animate when GAME_STATE changes
+function checkTip(state) {
+    const tip = tipFor(state);
+    if (!tip) return;
+    const seen = tipsSeen();
+    if (seen.includes(tip[0])) return;
+    seen.push(tip[0]); try { localStorage.setItem('ff-tips', JSON.stringify(seen)); } catch (e) {}
+    document.getElementById('tip-text').innerHTML = tip[1];
+    document.getElementById('tip-card').classList.remove('hidden');
+    clearTimeout(checkTip.t); checkTip.t = setTimeout(hideTip, 12000);
+}
+function hideTip() { document.getElementById('tip-card').classList.add('hidden'); }
+function resetTips() { try { localStorage.removeItem('ff-tips'); } catch (e) {} flashBanner('BEGINNER TIPS ARE BACK ON', 1400); }
 // ROSTER: a card per starter — position, number and name, age, stars, each skill as a bar, and his
 // season and career stat lines
 const SLOT_LABEL = { QB: 'QB', RB: 'RB', WR1: 'WR', WR2: 'WR', SLOT: 'SLOT', TE: 'TE', K: 'K', DL: 'DL', LB: 'LB', CB1: 'CB', CB2: 'CB', S: 'S' };
@@ -4876,7 +4957,7 @@ function buildScenery() {
     scenery = { buildings: [], clouds: null, sun: null, jumbos: [] };
     const antennaMat = new THREE.MeshLambertMaterial({ color: 0x3a3f46 });
     const beaconMat = new THREE.MeshBasicMaterial({ color: 0xff2222 });
-    const n = few ? 36 : 70;
+    const n = 70;   // (LOW graphics shows every other one, see applyGraphics)
     for (let i = 0; i < n; i++) {
         // A ring outside the bowl, thicker downtown (behind the -Z end zone, where the camera looks)
         const a = (i / n) * Math.PI * 2 + (Math.random() - 0.5) * 0.08;
@@ -4900,8 +4981,10 @@ function buildScenery() {
             ant.position.set(x, hgt + hgt * 0.08 + 9, z); scene.add(ant);
             const bea = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1.6, 1.6), beaconMat);
             bea.position.set(x, hgt + hgt * 0.08 + 20.5, z); scene.add(bea);
+            b.userData.extras = [crown, ant, bea];
         }
     }
+    skylineDetail(few);
     // Clouds: lumpy clusters of soft white puffs, high up and drifting
     const puffs = few ? 60 : 130, cloudGeo = new THREE.IcosahedronGeometry(1, 1);
     const clouds = new THREE.InstancedMesh(cloudGeo, new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x9aa4ad, fog: false }), puffs);
@@ -5085,7 +5168,11 @@ function updateCrowd(dt) {
 
 // ─── GRAPHICS QUALITY ────────────────────────────────────────────────────────
 // LOW (for Chromebooks and older laptops): a third of the crowd and no raised-arm models,
-// no shadows, 75% render resolution, fewer rain/snow particles. Gameplay is identical.
+// no shadows, 75% render resolution, fewer rain/snow particles, half the skyline, no sleeve numbers or
+// name bars. Gameplay is identical.
+function skylineDetail(low) {   // (each tower is its own draw call)
+    if (scenery) scenery.buildings.forEach((b, i) => { const on = !low || i % 2 === 0; b.visible = on; (b.userData.extras || []).forEach(e => { e.visible = on; }); });
+}
 function applyGraphics(level) {
     graphicsLevel = level;
     const low = level === 'low';
@@ -5094,6 +5181,7 @@ function applyGraphics(level) {
         crowd.body.count = shown; crowd.head.count = shown; crowd.arms.count = shown;
         crowd.arms.visible = !low;
     }
+    skylineDetail(low);
     renderer.shadowMap.enabled = !low;
     dirLight.castShadow = !low;
     scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => { m.needsUpdate = true; }); }); // recompile for the shadow change
@@ -5802,7 +5890,8 @@ class Player {
         const body = new THREE.Group();
         body.add(mesh(bakePart(P.body, `body|${uk}|${look.skin}`, colorOf, isDecal), matte, true));
         body.add(decal(P.body, 'NumberFront', numMat), decal(P.body, 'NumberBack', numMat));
-        if (nameMat) body.add(decal(P.body, 'NameBack', nameMat));
+        const nameBar = nameMat ? decal(P.body, 'NameBack', nameMat) : null;   // (a detail piece: LOW graphics hides it)
+        if (nameBar) body.add(nameBar);
         if (isLineman) body.scale.set(1.16, 1.02, 1.14);                       // big men are wider and thicker
         body.position.y = -hipY; spine.add(body); this.torso = body;
 
@@ -5820,7 +5909,7 @@ class Player {
 
         // Arms: shoulder → elbow (forearm + glove) on the same joints the game animates
         const wide = isLineman ? 1.12 : 1;
-        this.detailMeshes = [];
+        this.detailMeshes = nameBar ? [nameBar] : [];
         const arm = (side, sign) => {
             const upper = new THREE.Object3D(); upper.position.set(sign * P.shoulder.x * wide, P.shoulder.y - hipY, 0); spine.add(upper);
             const up = mesh(bakePart(P[side + 'UpperArm'], `${side}Upper|${uk}|${look.skin}`, colorOf, isDecal), matte);
@@ -8044,10 +8133,15 @@ function _continueHandlePlayResult(msg, finalZ, replayed) {
     }
     GAME_STATE = 'MENU'; document.getElementById('instructions').classList.remove('hidden');
     let isTurnover = false;
-    let didHostScore = false;
+    let didHostScore = false, safety = false;
     
     if (msg.includes("TOUCHDOWN")) { addScore('off', 7); isTurnover = true; didHostScore = true; }
     else if (msg.includes("INTERCEPT") || msg.includes("TURNOVER") || msg.includes("FUMBLE")) { isTurnover = true; }
+    else if (finalZ >= 99.5) {   // down in your own end zone: safety, two points for them, and you free-kick from your 20
+        addScore('def', 2); safety = true; triggerBoo();
+        lineOfScrimmageZ = 60; currentDown = 1; yardsToGo = 10;   // (spotted at your 20 even if the quarter ends first)
+        msg = `SAFETY! ${currentOpponent.id} +2\nFREE KICK FROM YOUR 20`;
+    }
     else {
         let yardsGained = (lineOfScrimmageZ - finalZ) / 2;
         lineOfScrimmageZ = finalZ; yardsToGo -= yardsGained;
@@ -8062,7 +8156,7 @@ function _continueHandlePlayResult(msg, finalZ, replayed) {
         }
     }
     // The clock keeps running into the next play unless this play stopped it
-    nextClockRuns = !isTurnover && !twoMinStop && !/INCOMPLETE|OUT OF BOUNDS/.test(msg);
+    nextClockRuns = !isTurnover && !safety && !twoMinStop && !/INCOMPLETE|OUT OF BOUNDS/.test(msg);
     twoMinStop = false;
     
     document.getElementById('instructions').innerText = msg; updateScoreboard();
@@ -8070,6 +8164,9 @@ function _continueHandlePlayResult(msg, finalZ, replayed) {
     if (pendingQuarterEnd) {
         // Clock expired during this play — fire the quarter transition now that it's resolved
         setTimeout(() => { _triggerQuarterTransition(); }, 1200);
+    } else if (safety) {
+        // the free kick goes from your own 20
+        setTimeout(() => startKickReturnAnim('punt'), 2200);
     } else if (isTurnover) {
         if (msg.includes("INTERCEPT")) {
             // Opponent has the ball at the intercept spot — drive sim starts there
@@ -12591,6 +12688,7 @@ function animate() {
     if (net && net.camSwapped && net.ecam) { camera.position.set(net.ecam[0], net.ecam[1], net.ecam[2]); camera.quaternion.set(net.ecam[3], net.ecam[4], net.ecam[5], net.ecam[6]); net.camSwapped = false; }
     if (jumpCooldown > 0) jumpCooldown -= dt;
     watchFrameRate();
+    if (GAME_STATE !== animate.lastState) { animate.lastState = GAME_STATE; checkTip(GAME_STATE); }   // beginner tips
     if (GAME_STATE !== 'PAUSED' && GAME_STATE !== 'REPLAY') { updateTackleFalls(dt); updateCatchDives(dt); updateFlags(dt); updateTrickPitch(dt); updateHookLadder(dt); updateFlyingHelmets(dt); }
     if (GAME_STATE !== 'PAUSED') updateWeather(dt);
     updateCrowd(dt);
@@ -13123,125 +13221,47 @@ function keepPlayersOnField() {
     }));
 }
 
-// ─── GOOGLE DRIVE SAVE / LOAD ────────────────────────────────────────────────
-// Before using these features, create a project at https://console.cloud.google.com/,
-// enable the Google Drive API, configure an OAuth 2.0 Web Client ID (add your
-// origin to "Authorized JavaScript origins"), and generate an API key.
-// Then replace the two placeholder strings below.
-const DRIVE_CLIENT_ID  = 'YOUR_CLIENT_ID.apps.googleusercontent.com';
-const DRIVE_API_KEY    = 'YOUR_API_KEY';
-const DRIVE_DISCOVERY  = 'https://www.googleapis.com/discovery/v1/apis/drive/v3/rest';
-const DRIVE_SCOPE      = 'https://www.googleapis.com/auth/drive.file';
-const DRIVE_SAVE_NAME  = 'fantastic-football-save.json';
-
-let _gapiReady = false, _gisReady = false, _driveTokenClient = null;
-
-function gapiLoaded() {
-    gapi.load('client', async () => {
-        await gapi.client.init({ apiKey: DRIVE_API_KEY, discoveryDocs: [DRIVE_DISCOVERY] });
-        _gapiReady = true;
-    });
-}
-
-function gisLoaded() {
-    _driveTokenClient = google.accounts.oauth2.initTokenClient({
-        client_id: DRIVE_CLIENT_ID, scope: DRIVE_SCOPE, callback: ''
-    });
-    _gisReady = true;
-}
-
-function _driveCheck() {
-    if (!_gapiReady || !_gisReady) {
-        alert('Google Drive not ready.\n\nOpen index.html in a browser and make sure\nDRIVE_CLIENT_ID and DRIVE_API_KEY are set.');
-        return false;
-    }
-    return true;
-}
-
-function saveToDrive() {
-    if (!_driveCheck()) return;
-    _driveTokenClient.callback = async (r) => {
-        if (r.error) { alert('Google auth failed: ' + r.error); return; }
-        await _driveSave();
-    };
-    gapi.client.getToken()
-        ? _driveTokenClient.requestAccessToken({ prompt: '' })
-        : _driveTokenClient.requestAccessToken({ prompt: 'consent' });
-}
-
-async function _driveSave() {
-    const payload = JSON.stringify(getSaveData(), null, 2);
-    const token   = gapi.client.getToken().access_token;
-
-    const list = await gapi.client.drive.files.list({
-        q: `name='${DRIVE_SAVE_NAME}' and trashed=false`,
-        fields: 'files(id)', spaces: 'drive'
-    });
-    const existing = list.result.files;
-
-    if (existing && existing.length > 0) {
-        await fetch(`https://www.googleapis.com/upload/drive/v3/files/${existing[0].id}?uploadType=media`, {
-            method: 'PATCH',
-            headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-            body: payload
-        });
-    } else {
-        const meta = JSON.stringify({ name: DRIVE_SAVE_NAME, mimeType: 'application/json' });
-        const form = new FormData();
-        form.append('metadata', new Blob([meta],    { type: 'application/json' }));
-        form.append('file',     new Blob([payload], { type: 'application/json' }));
-        await fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart', {
-            method: 'POST',
-            headers: { 'Authorization': `Bearer ${token}` },
-            body: form
-        });
-    }
-    _driveStatus('SAVED TO DRIVE!', '#34a853');
-}
-
-function loadFromDrive() {
-    if (!_driveCheck()) return;
-    _driveTokenClient.callback = async (r) => {
-        if (r.error) { alert('Google auth failed: ' + r.error); return; }
-        await _driveLoad();
-    };
-    gapi.client.getToken()
-        ? _driveTokenClient.requestAccessToken({ prompt: '' })
-        : _driveTokenClient.requestAccessToken({ prompt: 'consent' });
-}
-
-async function _driveLoad() {
-    const list = await gapi.client.drive.files.list({
-        q: `name='${DRIVE_SAVE_NAME}' and trashed=false`,
-        fields: 'files(id)', spaces: 'drive'
-    });
-    const files = list.result.files;
-    if (!files || files.length === 0) { alert('No save file found in Google Drive.'); return; }
-
-    const res  = await gapi.client.drive.files.get({ fileId: files[0].id, alt: 'media' });
-    const data = JSON.parse(res.body);
-
-    if (data.v === 2) applySaveData(data);
-    else {
-        // Older saves only had the record and schedule
-        myRecord.w = data.myRecord.w;
-        myRecord.l = data.myRecord.l;
-        myRecord.t = data.myRecord.t;
-        currentWeek = data.currentWeek;
-        seasonSchedule.length = 0;
-        data.seasonSchedule.forEach(g => seasonSchedule.push(g));
-    }
-    saveSeason();
-    updateMenuUI();
-    _driveStatus('LOADED FROM DRIVE!', '#4285f4');
-}
-
-function _driveStatus(msg, color) {
+// ─── SAVE BACKUP ─────────────────────────────────────────────────────────────
+// Everything the game keeps in this browser (the three save slots, Be a Pro, achievements, practice
+// bests and settings) goes into one .json file you can keep, and LOAD BACKUP puts it all back — on
+// this computer after clearing the browser, or on another one.
+const BACKUP_TAG = 'fantastic-football-backup';
+const isGameKey = k => k.startsWith('ff-') || k.startsWith(SAVE_KEY);
+function backupStatus(msg, color) {
     const el = document.getElementById('drive-status');
-    el.textContent = msg;
-    el.style.color  = color;
-    el.classList.remove('hidden');
-    setTimeout(() => el.classList.add('hidden'), 3000);
+    el.textContent = msg; el.style.color = color; el.classList.remove('hidden');
+    clearTimeout(backupStatus.t); backupStatus.t = setTimeout(() => el.classList.add('hidden'), 4000);
+}
+function downloadBackup() {
+    if (activeSlot && roster) saveSeason();   // the season in progress, as of right now
+    const data = {};
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (isGameKey(k)) data[k] = localStorage.getItem(k); }
+    const file = new Blob([JSON.stringify({ game: BACKUP_TAG, v: 1, saved: new Date().toISOString(), data }, null, 1)], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(file);
+    a.download = `fantastic-football-backup-${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+    backupStatus(`BACKUP DOWNLOADED (${Object.keys(data).length} ITEMS)`, '#00ff88');
+}
+function loadBackup() {
+    const input = document.createElement('input');
+    input.type = 'file'; input.accept = '.json,application/json';
+    input.onchange = () => {
+        const f = input.files && input.files[0];
+        if (!f) return;
+        f.text().then(text => {
+            let b = null; try { b = JSON.parse(text); } catch (e) {}
+            if (!b || b.game !== BACKUP_TAG || !b.data || typeof b.data !== 'object') { backupStatus('THAT FILE IS NOT A FANTASTIC FOOTBALL BACKUP', '#ff4444'); return; }
+            const keys = Object.keys(b.data).filter(k => isGameKey(k) && typeof b.data[k] === 'string');
+            const when = b.saved ? new Date(b.saved).toLocaleDateString() : 'an unknown date';
+            if (!confirm(`Load the backup from ${when}?\n\nThis replaces the saves, Be a Pro career, achievements and settings in this browser.`)) return;
+            for (let i = localStorage.length - 1; i >= 0; i--) { const k = localStorage.key(i); if (isGameKey(k)) localStorage.removeItem(k); }
+            keys.forEach(k => localStorage.setItem(k, b.data[k]));
+            location.reload();   // start over from the loaded saves
+        });
+    };
+    input.click();
 }
 
 // ─── PLAY-BY-PLAY RECORDER (dev tool) ────────────────────────────────────────
